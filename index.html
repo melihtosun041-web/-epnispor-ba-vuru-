@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cepnispor Oyuncu Başvuru</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#121619;--card:#1c2226;--line:#343d43;--green:#22c55e;--red:#f87171;--text:#fff;--mute:#aab4ba}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:16px/1.5 Barlow,system-ui,sans-serif}
+header{text-align:center;padding:32px 20px 56px;background:repeating-linear-gradient(90deg,#11502c 0 48px,#0f4626 48px 96px);border-bottom:3px solid #fff}
+header p{max-width:440px;margin:8px auto 0}
+h1,h2,h3{font-family:'Barlow Condensed',Impact,sans-serif;line-height:1.1}
+h1{font-size:2.3rem}
+main{max-width:520px;margin:-28px auto 0;padding:0 16px 32px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:12px}
+label{display:block;font-weight:600;margin:16px 0 6px}
+input,textarea{width:100%;padding:13px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;font:inherit}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.at{display:flex;gap:8px;align-items:center}.at b{font-size:1.3rem;color:var(--green)}
+.err{color:var(--red);font-size:.9rem;min-height:1em}
+.btn{display:block;width:100%;margin-top:14px;padding:14px;border:0;border-radius:8px;background:var(--green);color:#04170b;font:700 1.25rem 'Barlow Condensed',sans-serif;text-align:center;text-decoration:none;cursor:pointer}
+.btn:hover{filter:brightness(1.12)}.btn:disabled{opacity:.6}
+.alt{background:var(--line);color:#fff}
+.row{display:flex;gap:8px}.row .btn{font-size:1.05rem;padding:9px}
+.ok{border-color:var(--green);background:#12351f}
+.no{opacity:.6}
+a{color:var(--green)}
+.note{white-space:pre-wrap;overflow-wrap:anywhere}
+small{color:var(--mute)}
+footer{text-align:center;padding:16px 16px 32px}
+footer button{background:none;border:0;color:var(--mute);font:inherit;cursor:pointer}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+<svg width="72" height="80" viewBox="0 0 72 80" aria-hidden="true"><path d="M4 4h64v40c0 18-18 28-32 33C22 72 4 62 4 44z" fill="#121619" stroke="#fff" stroke-width="4"/><circle cx="36" cy="37" r="20" fill="#fff"/><path d="M36 28l9 7-4 10H31l-4-10z" fill="#121619"/><path d="M36 28V17M45 35l10-4M41 45l6 9M31 45l-6 9M27 35l-10-4" stroke="#121619" stroke-width="2"/></svg>
+<h1>Cepnispor Oyuncu Başvuru</h1>
+<p>Cepnispor ailesine katılmak için aşağıdaki formu eksiksiz doldurun. Başvurunuz onaylanırsa size Instagram üzerinden ulaşılacaktır.</p>
+</header>
+
+<main>
+<form id="form" class="card" novalidate>
+<label for="ad">Oyuncu adı soyadı veya profili *</label>
+<input id="ad" maxlength="100" autocomplete="name"><div class="err"></div>
+<label for="ucret">Ücret beklentisi *</label>
+<input id="ucret" maxlength="60" placeholder="50.000 TL veya Anlaşmaya açık"><div class="err"></div>
+<label for="ig">Instagram kullanıcı adı *</label>
+<div class="at"><b>@</b><input id="ig" maxlength="31" autocapitalize="none" autocorrect="off" placeholder="kullaniciadi"></div><div class="err"></div>
+<label for="not">Eklemek istedikleriniz (isteğe bağlı)</label>
+<textarea id="not" rows="5" maxlength="1500" placeholder="Mevki, yaş, eski takımlar, oyun tarzı"></textarea>
+<div class="err" id="genel" role="alert"></div>
+<button class="btn" id="gonder">Başvuruyu Gönder</button>
+</form>
+
+<section id="basari" class="card ok" hidden>
+<h2>Son adım: başvurunuzu DM ile gönderin</h2>
+<p>Aşağıdaki düğmeye dokunun. Başvuru metniniz kopyalanır ve @cepnispor1957 sohbeti açılır. Mesaj kutusuna basılı tutup <b>Yapıştır</b> deyin ve gönderin.</p>
+<textarea id="mesaj" rows="7" readonly aria-label="Başvuru metni"></textarea>
+<a id="kulup" class="btn" target="_blank" rel="noopener">Kopyala ve DM’i aç</a>
+<p id="kopya" role="status"></p>
+<button class="btn alt" id="yeni">Yeni başvuru yap</button>
+</section>
+
+<section id="panel" hidden>
+<form id="giris" class="card">
+<label for="sifre">Yönetici şifresi</label>
+<input id="sifre" type="password">
+<div class="err" id="gHata" role="alert"></div>
+<button class="btn">Giriş yap</button>
+</form>
+<div id="liste"></div>
+</section>
+</main>
+
+<footer><button id="yonetim">🔒 Yönetici Girişi</button></footer>
+
+<script>
+// ===== AYARLAR =====
+const KULUP_INSTAGRAM = "https://ig.me/m/cepnispor1957"; // Kulübün Instagram DM linki
+const API_URL = "";          // Google Apps Script web uygulaması adresi (.../exec)
+const DEMO_SIFRE = "1234";   // Yalnızca API_URL boşken geçerli
+// ===================
+
+const $ = id => document.getElementById(id);
+let sifre = "", bellek = [];
+$("kulup").href = KULUP_INSTAGRAM;
+$("kulup").onclick = () => {
+  const elle = () => { $("mesaj").select(); $("kopya").textContent = "Kopyalanamadı. Metni elle seçip kopyalayın." };
+  try { navigator.clipboard.writeText($("mesaj").value).then(() => $("kopya").textContent = "Metin kopyalandı.", elle) } catch { elle() }
+};
+
+function oku(){ try { return JSON.parse(localStorage.getItem("cepni")) || bellek } catch { return bellek } }
+function yaz(v){ bellek = v; try { localStorage.setItem("cepni", JSON.stringify(v)) } catch {} }
+
+async function api(veri){
+  if (API_URL) {
+    const r = await (await fetch(API_URL, {method:"POST", body:JSON.stringify(veri)})).json();
+    if (!r.ok) throw new Error(r.hata);
+    return r.liste;
+  }
+  const l = oku();
+  if (veri.islem === "ekle") { yaz([{...veri.kayit, id:String(Date.now()), tarih:new Date().toISOString(), durum:""}, ...l]); return }
+  if (veri.sifre !== DEMO_SIFRE) throw new Error("Şifre hatalı.");
+  if (veri.islem === "durum") { l.find(x => x.id === veri.id).durum = veri.durum; yaz(l) }
+  return l;
+}
+
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  const k = {ad:$("ad").value.trim(), ucret:$("ucret").value.trim(), ig:$("ig").value.trim().replace(/^@+/,""), not:$("not").value.trim()};
+  const hatalar = {
+    ad: k.ad ? "" : "Lütfen adınızı soyadınızı yazın.",
+    ucret: k.ucret ? "" : "Lütfen ücret beklentinizi yazın.",
+    ig: !k.ig ? "Lütfen Instagram kullanıcı adınızı yazın." : /^[A-Za-z0-9._]{1,30}$/.test(k.ig) ? "" : "Yalnızca harf (Türkçe karakter olmadan), rakam, nokta ve alt çizgi kullanın."
+  };
+  for (const a in hatalar) {
+    const kutu = $(a).closest(".at") || $(a);
+    kutu.nextElementSibling.textContent = hatalar[a];
+  }
+  const ilk = Object.keys(hatalar).find(a => hatalar[a]);
+  if (ilk) return $(ilk).focus();
+  $("genel").textContent = "";
+  $("gonder").disabled = true; $("gonder").textContent = "Gönderiliyor...";
+  try {
+    try { await api({islem:"ekle", kayit:k}) } catch {} // Panel kaydı başarısız olsa da DM adımı açılır
+    $("mesaj").value = `Cepnispor Oyuncu Başvurusu\nAd Soyad: ${k.ad}\nÜcret beklentisi: ${k.ucret}\nInstagram: @${k.ig}${k.not ? "\nNot: " + k.not : ""}`;
+    $("kopya").textContent = "";
+    $("form").reset(); $("form").hidden = true; $("basari").hidden = false; scrollTo(0,0);
+  } catch {
+    $("genel").textContent = "Başvuru gönderilemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.";
+  }
+  $("gonder").disabled = false; $("gonder").textContent = "Başvuruyu Gönder";
+};
+
+$("yeni").onclick = () => { $("basari").hidden = true; $("form").hidden = false };
+
+$("yonetim").onclick = () => {
+  const ac = $("panel").hidden;
+  $("panel").hidden = !ac; $("form").hidden = ac; $("basari").hidden = true;
+  $("yonetim").textContent = ac ? "Başvuru formuna dön" : "🔒 Yönetici Girişi";
+  sifre = ""; $("sifre").value = ""; $("liste").innerHTML = ""; $("giris").hidden = false; $("gHata").textContent = "";
+  scrollTo(0,0);
+};
+
+$("giris").onsubmit = async e => {
+  e.preventDefault(); sifre = $("sifre").value;
+  try { ciz(await api({islem:"liste", sifre})); $("giris").hidden = true }
+  catch (h) { $("gHata").textContent = h.message }
+};
+
+function el(etiket, metin, sinif){
+  const n = document.createElement(etiket);
+  if (metin) n.textContent = metin;
+  if (sinif) n.className = sinif;
+  return n;
+}
+function baglanti(metin, adres, sinif){
+  const a = el("a", metin, sinif);
+  a.href = adres; a.target = "_blank"; a.rel = "noopener";
+  return a;
+}
+
+function ciz(liste){
+  const kutu = $("liste");
+  kutu.innerHTML = "";
+  kutu.append(el("h2", `Başvurular (${liste.length})`));
+  if (!API_URL) kutu.append(el("p", "Deneme modu: yalnızca bu cihazdan gönderilen başvurular görünür.", "err"));
+  const yenile = el("button", "Listeyi yenile", "btn alt");
+  yenile.onclick = () => $("giris").requestSubmit();
+  kutu.append(yenile, el("p"));
+  if (!liste.length) kutu.append(el("p", "Henüz başvuru yok."));
+  for (const b of liste) {
+    const kart = el("article", "", "card " + (b.durum === "onay" ? "ok" : b.durum === "red" ? "no" : ""));
+    const ig = el("p"); ig.append(baglanti("@" + b.ig, `https://www.instagram.com/${encodeURIComponent(b.ig)}/`));
+    kart.append(el("h3", b.ad), el("p", "Ücret beklentisi: " + b.ucret), ig);
+    if (b.not) kart.append(el("p", b.not, "note"));
+    const durum = b.durum === "onay" ? "Onaylandı" : b.durum === "red" ? "Reddedildi" : "Bekliyor";
+    kart.append(el("small", `${new Date(b.tarih).toLocaleString("tr-TR")} · ${durum}`));
+    const sira = el("div", "", "row");
+    for (const [metin, deger] of [["Onayla","onay"],["Reddet","red"]]) {
+      const d = el("button", metin, "btn" + (deger === "red" ? " alt" : ""));
+      d.onclick = async () => {
+        d.disabled = true;
+        try { ciz(await api({islem:"durum", sifre, id:b.id, durum:deger})) }
+        catch { d.disabled = false; alert("Kaydedilemedi, tekrar deneyin.") }
+      };
+      sira.append(d);
+    }
+    kart.append(sira);
+    if (b.durum === "onay") kart.append(baglanti("Instagram'dan Yaz", `https://ig.me/m/${encodeURIComponent(b.ig)}`, "btn"));
+    kutu.append(kart);
+  }
+}
+</script>
+</body>
+</html>
